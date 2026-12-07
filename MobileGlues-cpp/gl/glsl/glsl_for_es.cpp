@@ -368,7 +368,7 @@ std::string GLSLtoGLSLES(const char* glsl_code, GLenum glsl_type, uint essl_vers
     }
 
     if (return_code < 0 || converted.empty()) {
-        LOG_E("GLSL-to-ESSL translation failed (code=%d); refusing to pass desktop GLSL to the GLES driver.", return_code)
+        LOG_E_FORCE("GLSL-to-ESSL translation failed (code=%d); refusing to pass desktop GLSL to the GLES driver.", return_code)
         return "";
     }
     return converted;
@@ -728,7 +728,7 @@ std::vector<unsigned int> glsl_to_spirv(GLenum shader_type, int glsl_version, co
     TBuiltInResource TBuiltInResource_resources = InitResources();
 
     if (!shader.parse(&TBuiltInResource_resources, glsl_version, true, EShMsgDefault)) {
-        LOG_E("GLSL Compiling ERROR: \n%s", shader.getInfoLog())
+        LOG_E_FORCE("GLSL Compiling ERROR: \n%s", shader.getInfoLog())
         errc = -1;
         return {};
     }
@@ -738,7 +738,7 @@ std::vector<unsigned int> glsl_to_spirv(GLenum shader_type, int glsl_version, co
     program.addShader(&shader);
 
     if (!program.link(EShMsgDefault)) {
-        LOG_E("Shader Linking ERROR: %s", program.getInfoLog())
+        LOG_E_FORCE("Shader Linking ERROR: %s", program.getInfoLog())
         errc = -1;
         return {};
     }
@@ -774,7 +774,7 @@ static bool spvc_ok(spvc_context context, spvc_result res, const char* what) {
     if (res == SPVC_SUCCESS) {
         return true;
     }
-    LOG_E("Error: %s failed in spirv-cross: %s", what, spvc_context_get_last_error_string(context))
+    LOG_E_FORCE("Error: %s failed in spirv-cross: %s", what, spvc_context_get_last_error_string(context))
     return false;
 }
 
@@ -793,7 +793,7 @@ std::string spirv_to_essl(std::vector<unsigned int> spirv, uint essl_version, in
     // copied out when the std::string is constructed, so the guard has to outlive it.
     spvc_context_guard_t guard;
     if (spvc_context_create(&guard.context) != SPVC_SUCCESS || !guard.context) {
-        LOG_E("Error: could not create a spirv-cross context.")
+        LOG_E_FORCE("Error: could not create a spirv-cross context.")
         errc = -1;
         return "";
     }
