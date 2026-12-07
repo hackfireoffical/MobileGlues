@@ -367,7 +367,11 @@ std::string GLSLtoGLSLES(const char* glsl_code, GLenum glsl_type, uint essl_vers
         Cache::get_instance().put(sha256_string.c_str(), converted.c_str());
     }
 
-    return (return_code >= 0) ? converted : glsl_code;
+    if (return_code < 0 || converted.empty()) {
+        LOG_E("GLSL-to-ESSL translation failed (code=%d); refusing to pass desktop GLSL to the GLES driver.", return_code)
+        return "";
+    }
+    return converted;
 }
 
 std::string replace_line_starting_with(const std::string& glslCode, const std::string& starting,
@@ -724,7 +728,7 @@ std::vector<unsigned int> glsl_to_spirv(GLenum shader_type, int glsl_version, co
     TBuiltInResource TBuiltInResource_resources = InitResources();
 
     if (!shader.parse(&TBuiltInResource_resources, glsl_version, true, EShMsgDefault)) {
-        LOG_D("GLSL Compiling ERROR: \n%s", shader.getInfoLog())
+        LOG_E("GLSL Compiling ERROR: \n%s", shader.getInfoLog())
         errc = -1;
         return {};
     }
@@ -734,7 +738,7 @@ std::vector<unsigned int> glsl_to_spirv(GLenum shader_type, int glsl_version, co
     program.addShader(&shader);
 
     if (!program.link(EShMsgDefault)) {
-        LOG_D("Shader Linking ERROR: %s", program.getInfoLog())
+        LOG_E("Shader Linking ERROR: %s", program.getInfoLog())
         errc = -1;
         return {};
     }
