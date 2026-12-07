@@ -76,3 +76,65 @@ jobs:
           path: MobileGlues-cpp/build-android-arm64/libmobileglues.so
           if-no-files-found: error
           retention-days: 14
+
+  build-zalith-diagnostic-plugin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout MobileGlues wrapper source
+        uses: actions/checkout@v4
+        with:
+          path: MobileGlues
+
+      - name: Checkout SimpleFPEWrapper Android plugin
+        uses: actions/checkout@v4
+        with:
+          repository: MobileGL-Dev/SimpleFPEWrapper
+          ref: main
+          path: wrapper
+
+      - name: Checkout patched MobileGlues backend
+        run: |
+          mkdir -p wrapper/android-plugin/backends
+          git clone --recurse-submodules --branch debug/celestia-glsl-translation \
+            https://github.com/hackfireoffical/MobileGlues.git \
+            wrapper/android-plugin/backends/MobileGlues
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install "platforms;android-36" "ndk;27.3.13750724" "cmake;3.22.1"
+
+      - name: Build Zalith diagnostic renderer plugin
+        working-directory: wrapper/android-plugin
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleRelease -Psfpew.abis=arm64-v8a
+
+      - name: Verify diagnostic plugin APK
+        run: |
+          APK="$(find wrapper/android-plugin/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          test -s "$APK"
+          echo "Built $APK"
+          ls -lh "$APK"
+
+      - name: Upload Zalith diagnostic plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: SFPEW-Zalith-MobileGlues-Diagnostic-ARM64
+          path: wrapper/android-plugin/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
