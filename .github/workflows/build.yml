@@ -92,6 +92,7 @@ jobs:
           repository: MobileGL-Dev/SimpleFPEWrapper
           ref: main
           path: wrapper
+          submodules: recursive
 
       - name: Checkout patched MobileGlues backend
         run: |
@@ -131,7 +132,7 @@ jobs:
           echo "Built $APK"
           ls -lh "$APK"
 
-      - name: Upload Zalith diagnostic plugin
+      - name: Upload Zalith diagnostic renderer plugin
         uses: actions/upload-artifact@v4
         with:
           name: SFPEW-Zalith-MobileGlues-Diagnostic-ARM64
