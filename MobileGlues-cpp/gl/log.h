@@ -137,6 +137,15 @@ void log_unique_function(const char* func_name);
         write_log(__VA_ARGS__);                                                                                        \
     }
 
+// Unconditional error logger for diagnostics; unlike LOG_E it ignores DEBUG flags.
+#define LOG_E_FORCE(...) \
+    { \
+        __android_log_print(ANDROID_LOG_ERROR, RENDERERNAME, __VA_ARGS__); \
+        printf(__VA_ARGS__); \
+        printf("\\n"); \
+        write_log(__VA_ARGS__); \
+    }
+
 #define MOBILEGLUES_LOG_H
 
 #endif // MOBILEGLUES_LOG_H
