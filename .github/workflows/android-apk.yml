@@ -1,0 +1,62 @@
+name: Build MobileGlues plugin APK (debug, from this branch)
+
+# Builds the upstream MobileGlues-plugin app with THIS repo swapped in as its
+# native library, so the result is an installable plugin APK for Zalith.
+# Debug-signed: uninstall the original MobileGlues plugin before installing it.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/dynamic-output-array]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout this repo (native library) with submodules
+        uses: actions/checkout@v4
+        with:
+          path: mg
+          submodules: recursive
+
+      - name: Checkout upstream plugin app
+        uses: actions/checkout@v4
+        with:
+          repository: MobileGL-Dev/MobileGlues-plugin
+          path: plugin
+          submodules: false
+
+      - name: Swap this repo in as the plugin's MobileGlues module
+        run: |
+          rm -rf plugin/MobileGlues
+          cp -a mg plugin/MobileGlues
+          rm -rf plugin/MobileGlues/.git
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: plugin/**/*.gradle*
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install NDK
+        run: |
+          echo "y" | sdkmanager "ndk;27.3.13750724"
+          echo "ndk.dir=$ANDROID_HOME/ndk/27.3.13750724" >> plugin/local.properties
+
+      - name: Build debug APK
+        working-directory: plugin
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MobileGlues-plugin-fix-debug-apk
+          path: plugin/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
