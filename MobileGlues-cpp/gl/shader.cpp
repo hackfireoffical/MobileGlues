@@ -14,6 +14,7 @@
 #include "../gles/loader.h"
 #include "../includes.h"
 #include "glsl/glsl_for_es.h"
+#include "glsl/output_array_fix.h"
 #include "../config/settings.h"
 #include "FSR1/FSR1.h"
 
@@ -96,6 +97,8 @@ void glShaderSource(GLuint shader, GLsizei count, const GLchar* const* string, c
         std::vector<uniform_default_t> uniform_defaults;
         essl_src = GLSLtoGLSLES(glsl_src.c_str(), shaderType, hardware->es_version, glsl_version, return_code,
                                 &uniform_defaults);
+        // Mali & co. reject fragment output arrays indexed non-constantly (S0015).
+        if (return_code >= 0 && shaderType == GL_FRAGMENT_SHADER) essl_src = fixDynamicOutputArrays(essl_src);
 
         if (essl_src.empty()) {
             LOG_E("Failed to convert shader %d.", shader)
